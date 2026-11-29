@@ -524,6 +524,22 @@ test("describeView: a value's label in its words loses direction and invisible c
     assert.equal(d.text, "Total sales by Region");
 });
 
+// #1034: the messages quote the names as the view has them
+test("describeView: its errors and warnings quote names without control, invisible or direction characters", () => {
+    const d = describeView({ version: 2, rows: ["Nope\u202E", "Gone\u200B\u0007"], values: [{ field: "Units", agg: "sum" }] }, data);
+    assert.equal(d.valid, false);
+    // validate() writes a control as an escape already; direction and invisible characters go
+    assert.deepEqual(d.errors.map((e) => e.message), ['unknown field "Nope"', 'unknown field "Gone\\u0007"']);
+});
+
+test("describeView: its warnings quote names without direction characters, and a name's inner spaces stay", () => {
+    const name = "Re\u202Egion  East";
+    const odd = encode([{ [name]: "North", Units: 1 }]);
+    const d = describeView({ version: 2, rows: [name], values: [{ field: "Units", agg: "sum" }], fieldLabels: { [name]: "Area", [name.toLowerCase()]: "Zone" } }, odd);
+    assert.deepEqual(d.warnings.map((w) => [w.code, w.message]), [["labelTwice", '"Region  East" is named twice; the last name is used']]);
+    assert.equal(d.warnings[0].params.field, name, "the params keep the name as the data has it");
+});
+
 // #1036
 test("shown: invisible characters after a control leave one space, not two", () => {
     assert.equal(shown("a\u0007\u00AD\nb"), "a b");

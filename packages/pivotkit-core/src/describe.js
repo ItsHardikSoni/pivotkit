@@ -11,10 +11,11 @@ import { aggregatorsFor } from "./aggregators.js";
 import { FILTERS } from "./filters.js";
 import { DESCRIBE_LABELS, mergeWords, wordsProblem } from "./describe-labels.js";
 import { isEncoded } from "./encode.js";
+import { ITEM_LENGTH } from "./limits.js";
 import { PivotkitError } from "./errors.js";
 import { numberFormat } from "./intl.js";
 import { fill, pluralForm } from "./labels.js";
-import { get, isPlainObject, optionsOf, resolveLocale, shown } from "./util.js";
+import { get, isPlainObject, optionsOf, plainText, resolveLocale, shown } from "./util.js";
 import { normalize, validate, viewFields } from "./view.js";
 import { FIELD_TYPES } from "./view-file.js";
 
@@ -302,6 +303,9 @@ export function describeView(input, schema, options) {
     const locale = options.locale === undefined || options.locale === null ? null : resolveLocale(null, options.locale);
     const say = { words, value: valueWriter(words, locale) };
     const { valid, errors, warnings } = validate(input, schema, options);
+    // the messages quote names as the view has them: without controls, invisible or direction characters (#1034)
+    // as a name (id): inner spaces stay, so a quoted name reads as the data writes it
+    const clean = (list) => list.map((i) => ({ ...i, message: plainText(i.message, ITEM_LENGTH, { id: true }) ?? i.message }));
     const view = normalize(input, schema, options).view;
     const values = view.values.map((v) => ({ field: v.field, agg: v.agg, label: v.label, showAs: v.showAs?.type ?? null, text: v.label ? nameText(v.label) : refText(v, words) }));
     const filters = view.filters.map((f) => ({ ...f, text: filterText(f, say) }));
@@ -324,8 +328,8 @@ export function describeView(input, schema, options) {
     ];
     return {
         valid,
-        errors,
-        warnings,
+        errors: clean(errors),
+        warnings: clean(warnings),
         rows: { fields: view.rows, text: rows },
         cols: { fields: view.cols, text: cols },
         values,

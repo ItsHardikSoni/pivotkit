@@ -21,6 +21,8 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 - The load group `server` grows to 6.8 KiB gzip with those texts in English and German; its
   budget rises from 6.6 to 6.9 KiB.
+- The load group `report` rises from 29.8 to 29.9 KiB gzip: `describeView`'s messages lose
+  invisible and direction characters ([#1034](https://github.com/eizedev/pivotkit/issues/1034)).
 - CI measures the sizes on one Node release, `SIZE_NODE` in `build.js`, not on the newest Node 24.
   `npm run size` says when it runs on another release, whose zlib can give other sizes
   ([#1010](https://github.com/eizedev/pivotkit/issues/1010)).
