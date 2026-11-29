@@ -6,6 +6,20 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Fixed
+
+- A menu search's long hits no longer overlap their path, and on a phone the table header's sort
+  marks stay inside their field's zone fill. See pivotkit-react's changelog
+  ([#1026](https://github.com/eizedev/pivotkit/issues/1026), [#983](https://github.com/eizedev/pivotkit/issues/983)).
+- A busy server's texts say "1 second" and, after the second busy answer, ask the person to choose
+  Try again. See pivotkit-react's changelog
+  ([#1041](https://github.com/eizedev/pivotkit/issues/1041)).
+
+### Changed
+
+- The load group `server` grows to 6.8 KiB gzip with those texts in English and German; its
+  budget rises from 6.6 to 6.9 KiB.
+
 ## [0.12.0] - 2026-11-29
 
 ### Added
