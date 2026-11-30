@@ -14,7 +14,7 @@ import { SignJWT } from "jose";
 import { serve } from "pivotkit-server";
 import { encodeViewLink } from "pivotkit-core/link";
 import { localIssuer } from "../../packages/pivotkit-server/test/auth/local-issuer.js";
-import { expect, test, watchConsole } from "./fixtures.js";
+import { expect, test, textOf, watchConsole } from "./fixtures.js";
 import { measure } from "./report-contrast.js";
 import { removeTempDirs, tempDir } from "../temp-dir.js";
 
@@ -205,6 +205,81 @@ test("the report reads again after its token ran out: it says the sign-in ended 
         await page.goto("about:blank");
         await page.goto(`${viewer.server.url}/live/sales#pivot=${encodeViewLink({ ...VIEW, rows: ["Customer"] })}`);
         await expect(page.locator("pivot-report").getByTestId("zones-sub")).toContainText("Rows: Customer");
+    } finally {
+        await viewer.close();
+    }
+});
+
+test("a later link in the same tab opens with its own view or the source's default, not the view of the link before; a reload keeps the view shown", async ({ page }) => {
+    const viewer = await viewerServer();
+    try {
+        const report = page.locator("pivot-report");
+        // the source's default view: the empty report, which says how to start; the field list shows that the rows came
+        const empty = report.getByRole("heading", { name: textOf("emptyTitle") });
+        /** Opens an address of the server anew (a page in between: a change of only the fragment loads no page). */
+        const open = async (address) => {
+            await page.goto("about:blank");
+            await page.goto(`${viewer.server.url}${address}`);
+            await expect(report.getByRole("button", { name: textOf("dragHandle", { field: "Region" }) })).toBeVisible();
+        };
+        // a link with a view, which the person changes; a reload keeps the view shown, not the link's
+        await open(`/live/sales${FRAGMENT}`);
+        await report.getByTestId("swap").click();
+        await expect(report.getByTestId("zones-sub")).toContainText("Columns: Region");
+        await page.reload();
+        await expect(report.getByTestId("zones-sub")).toContainText("Columns: Region");
+        expect(page.url()).toBe(`${viewer.server.url}/live/sales`);
+        // the same link with its view opened anew after another address: the link's view; without its
+        // view it is another link again: the source's default
+        await open("/live/sales?other=1");
+        await open(`/live/sales${FRAGMENT}`);
+        await expect(report.getByTestId("zones-sub")).toContainText("Rows: Region");
+        await open("/live/sales");
+        await expect(empty).toBeVisible();
+        await expect(report.getByTestId("pivot-table")).toHaveCount(0);
+        // the person builds a view there; a reload of that address keeps it
+        await report.getByTestId("add-field-rows").click();
+        await report.getByTestId("add-pick-Customer").click();
+        await expect(report.getByTestId("zones-sub")).toContainText("Rows: Customer");
+        await page.reload();
+        await expect(report.getByTestId("zones-sub")).toContainText("Rows: Customer");
+        // a link with another query (its access level) and no view: the source's default too
+        const link = new URL(await viewer.linkOf("alice", { level: "me" }));
+        await open(`${link.pathname}${link.search}`);
+        await expect(empty).toBeVisible();
+        await expect(report.getByTestId("pivot-table")).toHaveCount(0);
+    } finally {
+        await viewer.close();
+    }
+});
+
+test("after a sign-in that ended, a refused sign-in and reloads keep the view the person had", async ({ page }) => {
+    const viewer = await viewerServer();
+    try {
+        await page.clock.install();
+        const link = (await viewer.linkOf("alice", { level: "me" })).replace(/^https?:\/\/[^/]+/, viewer.server.url);
+        await page.goto(link);
+        const report = page.locator("pivot-report");
+        await expect(report.getByTestId("pivot-table")).toContainText("37");
+        await report.getByTestId("swap").click();
+        await expect(report.getByTestId("zones-sub")).toContainText("Columns: Region");
+        // the sign-in ends; another account signs in again and is refused
+        await page.clock.runFor("06:00");
+        await report.evaluate((el) => /** @type {any} */ (el).refresh());
+        await expect(report.getByTestId("server-banner")).toHaveAttribute("data-state", "expired");
+        viewer.who.sub = "bob";
+        await report.getByTestId("server-banner").getByRole("button", { name: "Sign in again" }).click();
+        const state = page.locator("pivot-report").getByTestId("server-state");
+        await expect(state).toHaveAttribute("data-state", "linkRefused");
+        // two reloads that are still refused, then the person who may read it
+        await page.reload();
+        await expect(state).toHaveAttribute("data-state", "linkRefused");
+        await page.reload();
+        await expect(state).toHaveAttribute("data-state", "linkRefused");
+        viewer.who.sub = "alice";
+        await page.reload();
+        await expect(page.locator("pivot-report").getByTestId("pivot-table")).toContainText("37");
+        await expect(page.locator("pivot-report").getByTestId("zones-sub")).toContainText("Columns: Region");
     } finally {
         await viewer.close();
     }

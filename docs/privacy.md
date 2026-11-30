@@ -158,12 +158,10 @@ names the source in `records`. It is off by default. Once you grant it, this lea
 | A field at `show` for the person's profile | leaves, every value | as above |
 | A field at `values` or `summary` | stays. Its name is in `withheld` | the person learns the name only |
 | A field at `hide` | stays, also its name | nobody |
-| A view's filters | do not limit the rows | every row leaves, whatever the view filters |
+| A view's filters | do not limit the rows. Limit them with a source parameter, or a backend that answers per person | every row leaves, whatever the view filters |
 | The person's subject | stays, unless `audit.subject` puts it in the log | the log's readers |
 | The answer, after it is sent | not kept. The loaded data stays in memory as for any report ([memory](#memory)) | the person it was loaded for |
 
-- A view's filters do not limit the rows. A view only says which fields the page needs. Filters are
-  no permission. Limit the rows with a source parameter, or with a backend that answers per person.
 - The rows pass through the host application. It holds the whole answer in its memory, and the page
   holds it in the browser. The browser is not access control: whoever opens the page can read the
   rows ([security](security.md#rest)).
@@ -179,18 +177,22 @@ through the host application's server:
 
 - The browser token is encrypted. It holds the person's issuer, subject, profile and scopes, and the
   claims the source's parameters are bound to. The page cannot read them.
-- Its log line names the token's ID, never its value or the person, unless `audit.subject` names the
-  person as on every line.
+- Its log line names the token's ID, never its value, and the person only with `audit.subject`.
 - A link's access level (`pk-access`) holds the maker or the group only as a keyed digest, different
   for each link. It travels in the query string like the [link's parameters](security.md#link-params).
 - Copy link keeps the parameters in the address. Its toast and the share note show their values, by
   the operator's title, such as `Customer: acme`, to the person who copies the link.
-- The page holds the rows in the browser's memory, as with a host's backend. pivotkit keeps neither
-  the token nor the rows in the browser's storage.
+- The page holds the rows in memory. The browser's storage gets neither them nor the token.
 - The server's [viewer page](reference/records.md#records-viewer) signs the person in itself. A
   signed cookie holds the sign-in under way for up to 10 minutes: its random values and the link's
-  path and query, so a link's parameters too. The answer clears it, and no session follows. The tab's
-  `sessionStorage` keeps the link's address and view and the view shown, until the tab closes.
+  address. The answer deletes it, and no session follows.
+- While the person signs in, the tab's `sessionStorage` holds the link's address with its view. The
+  report deletes it when it opens; after a failed sign-in it stays until the next start or the tab
+  closes.
+- Until another link opens or the tab closes, the tab keeps the address where the report last
+  showed rows and the view shown there, so that a reload shows that view again.
+- These addresses hold the link's parameters, its `pk-access` and its view, which can name filter
+  values.
 
 ## Recipients { #recipients }
 

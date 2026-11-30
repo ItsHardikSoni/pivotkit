@@ -27,6 +27,10 @@ All notable changes to `pivotkit-server` are documented in this file. The format
 
 ### Fixed
 
+- The viewer page opens each link in a tab with that link's view, or the source's default. It
+  opened with the view shown for the link before. Until another link opens, the tab keeps the view
+  shown and the address where the report showed rows, so a reload and **Sign in again** bring that
+  view back ([#1049](https://github.com/eizedev/pivotkit/issues/1049)).
 - One limit for a group's length, `GROUP_MAX` of pivotkit-report: a token's groups,
   `auth.groupProfiles`, `rest.browser.groupTitles` and `create_link`'s `access.group` all take
   256 characters. `create_link` took 200, so a group of 201 to 256 characters could get a title but
