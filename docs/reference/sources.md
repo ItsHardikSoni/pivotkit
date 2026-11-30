@@ -204,7 +204,7 @@ into the query string of the source's page ([link parameters](../concepts/sharin
 | `.http.paging` | none | How further pages are found (see [Paging](#http-paging)) |
 | `.http.maxPages` | 10 | 1 to 100; a source with more pages answers `LIMIT_EXCEEDED` |
 | `.http.maxBytes` | 20 MiB | All pages together, after decompression; over it `LIMIT_EXCEEDED`. A load reads at most `limits.fileBytes` (50 MiB unless set): a larger value is refused when `limits.fileBytes` is set, and a `check-config` warning otherwise |
-| `sources.<id>.params` | none | The values a caller passes: `type` (`string`, `integer`, `number`, `boolean`), `required`, `title` (the name a live report shows for it: one line, at most 80 characters, [live rows](live-rows.md)), `description`, `example`, `enum`, `pattern`, `minLength`, `maxLength` (strings: default 64, at most 256), `minimum`, `maximum`, `format: "date"`, `default`, `claim` (filled from the sign-in, [claims](#http-claims)) |
+| `sources.<id>.params` | none | The values a caller passes: `type` (`string`, `integer`, `number`, `boolean`), `required`, `title` (the name a live report shows for it: one line, at most 80 characters, [live rows](live-rows.md); `check-config` prints it below the source under `Sources`, as `parameter region: Sales region`), `description`, `example`, `enum`, `pattern`, `minLength`, `maxLength` (strings: default 64, at most 256), `minimum`, `maximum`, `format: "date"`, `default`, `claim` (filled from the sign-in, [claims](#http-claims)) |
 | `sources.<id>.linkParams` | none | The parameters a link from `create_link` may carry, in the page's query string ([link parameters](../concepts/sharing.md#link-params)) |
 | `sources.<id>.timeMs` | 15000 ms | All pages of one load, at most 600000 |
 | `sources.<id>.ttl` | 60 s | Seconds a load is reused for the same caller and values; `0` only shares loads that run at the same time |
@@ -476,8 +476,7 @@ So a wrong secret looks like an empty answer to the caller: look at the log's wa
 header sign-in, the warning names the secret behind it.
 
 The log names only the token endpoint's status and its RFC 6749 `error` code, and drops
-`error_description`. It names a missing secret by its reference. It never names a secret or a
-token.
+`error_description`. It names a missing secret by its reference. It never names a secret or a token.
 
 #### Parameters bound to a claim { #http-claims }
 
@@ -496,7 +495,8 @@ works for HTTP and code sources and needs `auth.mode: "oauth"`.
   `/`, `\`, `..`, `%`, `?`, a line break or one outside the pattern (`NOT_ALLOWED`) before it sends
   anything.
 - `claim: "email"` takes the email only when the token's `email_verified` is `true`.
-- `list_sources` does not offer the parameter.
+- `list_sources` does not offer the parameter, and a live report never names it. `check-config`
+  warns about a `title` on it: remove the title.
 - A caller that sends it gets `INVALID_INPUT` ("params.customer
   is set by the server from your sign-in; leave it out").
 - A token without the claim gets `NOT_ALLOWED` ("your sign-in has no customer claim, which the source vms needs; ask the
