@@ -1,11 +1,12 @@
-// The playground's "How do I…?" help (examples/playground/src/help-topics.js): each topic links to a
-// docs page and a heading that exist, says everything in English and German, and finds its place in
-// the report by test hooks, never by a class. The browser test (tests/browser/playground-help.spec.js)
-// checks that the places are found in the rendered playground.
+// The report's "How do I…?" help (pivotkit-react's help-topics.js): each built-in topic links to a
+// docs page and a heading that exist, and the docs state the help's limits and ids as the code has
+// them. pivotkit-react's test/help.test.js checks the topics' texts and what Show me opens; the
+// browser test (tests/browser/help.spec.js) checks every topic in the rendered playground.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { HELP_LABELS, HELP_TOPICS, docsHref } from "../examples/playground/src/help-topics.js";
+import { HELP_LIST, HELP_RESERVED, HELP_TOPICS, OWN_LIMITS } from "../packages/pivotkit-react/src/help-topics.js";
+import { assertStates } from "./docs-facts.js";
 
 const docs = new URL("../docs/", import.meta.url);
 
@@ -54,30 +55,16 @@ test("every topic links to a docs page and heading that exist", () => {
     }
 });
 
-test("every topic and label is in English and German", () => {
-    assert.deepEqual(Object.keys(HELP_LABELS.de).sort(), Object.keys(HELP_LABELS.en).sort());
-    for (const topic of HELP_TOPICS) {
-        for (const key of ["question", "text"]) {
-            for (const lang of ["en", "de"]) assert.ok(topic[key][lang]?.trim(), `${topic.id}: ${key} in ${lang}`);
-        }
-    }
-    assert.equal(new Set(HELP_TOPICS.map((t) => t.id)).size, HELP_TOPICS.length, "topic ids are unique");
-});
-
-test("targets are test hooks and element names, never a class", () => {
-    for (const topic of HELP_TOPICS) {
-        assert.ok(topic.targets.length > 0, `${topic.id}: no target`);
-        for (const selector of topic.targets) {
-            // a class (.name) outside the quoted attribute values
-            assert.doesNotMatch(selector.replace(/"[^"]*"/g, '""'), /\./, `${topic.id}: ${selector} uses a class`);
-        }
-    }
-});
-
-test("a docs link is relative on the docs site and absolute elsewhere", () => {
-    const site = "https://docs.example";
-    assert.equal(docsHref("use/filters.md#top-n", new URL("https://docs.example/playground/?data=weather"), site), "https://docs.example/use/filters/#top-n");
-    assert.equal(docsHref("use/charts.md", new URL("https://preview.example/sub/playground/"), site), "https://preview.example/sub/use/charts/");
-    assert.equal(docsHref("use/index.md", new URL("http://127.0.0.1:5173/"), site), "https://docs.example/use/");
-    assert.equal(docsHref("learn.md#before-you-start", new URL("http://127.0.0.1:5173/?data=weather"), site), "https://docs.example/learn/#before-you-start");
+test("the docs state the help's limits as the code has them", () => {
+    const read = (page) => readFileSync(new URL(page, docs), "utf8");
+    const layout = read("reference/react-layout.md");
+    assertStates(layout, "docs/reference/react-layout.md", `first ${HELP_LIST} questions`);
+    assertStates(layout, "docs/reference/react-layout.md", `1 to ${OWN_LIMITS.id} letters`);
+    assertStates(layout, "docs/reference/react-layout.md", `at most ${OWN_LIMITS.question} characters`, `at most ${OWN_LIMITS.answer.toLocaleString("en-US")}`);
+    assertStates(layout, "docs/reference/react-layout.md", `at most ${OWN_LIMITS.group} characters`);
+    assertStates(layout, "docs/reference/react-layout.md", "`target` is an id like `id`", `\`text\` has at most ${OWN_LIMITS.question}`);
+    assertStates(layout, "docs/reference/react-layout.md", `At most ${OWN_LIMITS.count} own questions`);
+    // every built-in id and every reserved one is listed
+    assertStates(layout, "docs/reference/react-layout.md", "help's own parts", ...HELP_RESERVED.map((id) => `\`${id}\``));
+    assertStates(layout, "docs/reference/react-layout.md", ...HELP_TOPICS.map((t) => `\`${t.id}\``));
 });

@@ -6,12 +6,62 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+
+- **How do I…?**, the report's own help: a button after More, a list of the twelve questions people
+  ask most with a search, **All questions** below it with 33 questions in six groups (fields, filter
+  and sort, table, chart, values, export and more), and an answer per question with its steps,
+  **Show me** and a link to the docs page of the topic. The search finds every question by the
+  start of its words, also by other words ("pdf", "undo"), with "ae", "oe", "ue" and "ss" for "ä",
+  "ö", "ü" and "ß" ([#1150](https://github.com/eizedev/pivotkit/issues/1150)). The steps follow the report as it is: folded zones or a button in
+  More are said first. Short of room, the button shows its "?" alone before any other button moves
+  into More. The list, the topics (English and German) and Show me load on first use, after the
+  menus ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+- **Show me** walks a question step by step, the reader clicking: it rings one control at a time (a
+  field's chip, the entry of its menu, the values to untick) with a card at it, "Step 2 of 3", the
+  step and **Do it for me**, or **Done** at the last. Nothing changes the report without the
+  reader's click or Do it for me. The control a menu opens from keeps a ring to the end, where the
+  menu covers it (a bottom sheet, a short window) the menu's head with the zone; the rest of the
+  report is dimmed. What has to open first (the
+  zones, the field list, the other tab, More) is a step of its own. A question about a date or a
+  number field that is in the data but not in Rows or Columns names it and walks the reader through
+  adding it to Rows first;
+  one whose type the data lacks is not listed. Saving a view goes on to Copy link, and without a
+  link the answer says so. A control greyed out now (Reset at the start view, Undo before a change,
+  subtotals with one field) is explained, not marked. The rings show as outlines in forced colours
+  ([#1138](https://github.com/eizedev/pivotkit/issues/1138)) ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+- Props `help` (`true`, `"more"` for More only, `false` for none) and `docsUrl` (a base URL, a
+  function of the topic's id, or `false`) ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+- Prop `helpTopics`: which built-in questions the help lists (`builtIn`: `true`, `false` or a list of
+  ids), and the host's own questions (`own`), listed first, each with its answer as text, an optional
+  group, its own docs link and an optional Show me (`show: { target, text? }`) that scrolls to an
+  element of the host's page by its id, rings it and says `text` on the card. Wrong entries are left
+  out with a console warning. The list shows the first 12 questions; All questions and the search
+  hold the rest. A text without `de` is marked English in a German report ([#1133](https://github.com/eizedev/pivotkit/issues/1133)), a group named
+  like a built-in one joins it ([#1134](https://github.com/eizedev/pivotkit/issues/1134)), and a long answer wraps inside the help ([#1135](https://github.com/eizedev/pivotkit/issues/1135))
+  ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+- Theme tokens `--pk-help-button-text`, `--pk-help-button-border`, `--pk-help-button-bg`,
+  `--pk-help-all-text`, `--pk-help-all-count-bg`, `--pk-guide-ring`, `--pk-guide-width`,
+  `--pk-guide-card-bg`, `--pk-guide-card-border`, `--pk-guide-card-text`, `--pk-guide-arrow`,
+  `--pk-guide-origin`, `--pk-guide-origin-offset` and `--pk-guide-dim` ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+
 ### Changed
 
+- The field list's keys, in the keyboard shortcuts and for a screen reader, name a field's "drag
+  handle" and its "“i”" instead of "grip" and "its i"
+  ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 - A live report that tries again on its own after a busy server's `Retry-After` adds 0 to 20 % of
   the wait at random, so reports that got the same answer do not all ask again in the same second.
   The seconds it shows and says include that share
   ([#1040](https://github.com/eizedev/pivotkit/issues/1040)).
+- More starts with the group "Tips and help": How do I…?, the switch "Help button in the toolbar"
+  and the tips' switches. The keyboard shortcuts are the help's last row. With `help={false}` More
+  keeps Help as before. The switch closes More both ways; the first time the button goes, a note on
+  More says where the help is. The switch and that the note was shown are new entries of the
+  dismissed tips, `"-help"` and `"-help-noted"`: a host that stores `dismissedTips` itself keeps
+  them like the others ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+- `dist/menus.js` holds its code in a chunk it shares with the help; a host that copies `dist/` as
+  a whole changes nothing ([#919](https://github.com/eizedev/pivotkit/issues/919)).
 
 ### Fixed
 

@@ -105,6 +105,22 @@
     /* the frame of a button (the toolbar's, Table settings, Enlarge), at rest and on hover */
     --pk-button-border: var(--pk-border);
     --pk-button-border-hover: var(--pk-border-strong);
+    /* the help's "How do I…?" button after More: its text, frame and fill */
+    --pk-help-button-text: var(--pk-accent);
+    --pk-help-button-border: var(--pk-accent);
+    --pk-help-button-bg: var(--pk-surface);
+    /* the help's "All questions" below its list: its text and icon, and the fill behind its count */
+    --pk-help-all-text: var(--pk-accent);
+    --pk-help-all-count-bg: var(--pk-surface-2);
+    /* the help's "Show me": the ring of the control it marks (not the focus ring; both can show) and
+       its width, the card with the step beside it (fill, frame, text) and its arrow's size, the ring of
+       the control the menu opened from (its colour, its room outside the control) */
+    --pk-guide-width: 3px;
+    --pk-guide-card-bg: var(--pk-surface-raised);
+    --pk-guide-card-text: var(--pk-text);
+    --pk-guide-arrow: 14px;
+    --pk-guide-origin: var(--pk-guide-ring);
+    --pk-guide-origin-offset: 3px;
     /* the main action of a dialog (Apply, Save, Load): its fill and frame, text, fill on hover */
     --pk-primary-bg: var(--pk-accent);
     --pk-primary-text: var(--pk-accent-text);
@@ -150,6 +166,10 @@
     --pk-danger-soft: #fdecea;
     --pk-warn: #8a5a00;
     --pk-focus: #2b5fd9;
+    --pk-guide-ring: #b54a00;
+    --pk-guide-card-border: #b54a00;
+    /* the report around what "Show me" marks, dimmed */
+    --pk-guide-dim: rgb(10 14 22 / 0.3);
     --pk-shadow-sm: 0 1px 1px rgb(16 24 40 / 0.04);
     --pk-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 12px rgb(16 24 40 / 0.08);
     --pk-shadow-lg: 0 12px 32px rgb(16 24 40 / 0.16), 0 2px 6px rgb(16 24 40 / 0.08);
@@ -225,6 +245,9 @@
     --pk-danger-soft: #3a1f1d;
     --pk-warn: #f3c56b;
     --pk-focus: #84a3ff;
+    --pk-guide-ring: #ffa65c;
+    --pk-guide-card-border: #ffa65c;
+    --pk-guide-dim: rgb(0 0 0 / 0.5);
     --pk-shadow-sm: 0 1px 1px rgb(0 0 0 / 0.3);
     --pk-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
     --pk-scrim: rgb(0 0 0 / 0.5);
@@ -3983,6 +4006,284 @@
     font: inherit;
 }
 
+/* ---- the help: "How do I…?" (help-button.jsx, help-panel.jsx), "Show me" (help-guide.jsx) ---- */
+
+.pk-toolbar .pk-help-btn {
+    border-color: var(--pk-help-button-border);
+    background: var(--pk-help-button-bg);
+    color: var(--pk-help-button-text);
+}
+
+/* its "?" alone where the toolbar is short of room: as narrow as an icon button (a finger's width on a
+   touch screen, below) */
+.pk-toolbar .pk-help-short {
+    padding-inline: 0.35em;
+}
+
+/* the control "Show me" marks: its own ring, inside its box (a menu clips what is outside) */
+.pk-root [data-pk-guided] {
+    box-shadow: inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring);
+}
+
+/* the same ring over an element of the host page that an own question's "Show me" marks
+   (help-guide.jsx): the report's styles do not reach the page, so it is drawn in the report's layer */
+.pk-guide-ring {
+    position: fixed;
+    z-index: 61;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: inset 0 0 0 var(--pk-guide-width) var(--pk-guide-ring);
+    pointer-events: none;
+}
+
+/* the ring of the control a menu opened from (a chip, a field's row, a toolbar button), drawn over it
+   to the guide's end; over a bottom sheet's head while the sheet covers the control, the zone after it.
+   An outline, which forced colours keep */
+.pk-guide-origin {
+    position: fixed;
+    z-index: 61;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: var(--pk-radius);
+    background: none;
+    outline: var(--pk-guide-width) solid var(--pk-guide-origin);
+    outline-offset: var(--pk-guide-origin-offset);
+    pointer-events: none;
+}
+
+.pk-guide-from {
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    margin-left: calc(var(--pk-guide-origin-offset) + var(--pk-guide-width) + 6px);
+    color: var(--pk-muted);
+    white-space: nowrap;
+    transform: translateY(-50%);
+}
+
+.pk-guide-card {
+    position: fixed;
+    z-index: 61;
+    max-width: min(320px, calc(100vw - 16px));
+    margin: 0;
+    padding: 8px 12px;
+    overflow: visible;
+    border: var(--pk-guide-width) solid var(--pk-guide-card-border);
+    border-radius: var(--pk-radius);
+    background: var(--pk-guide-card-bg);
+    color: var(--pk-guide-card-text);
+    box-shadow: var(--pk-shadow-lg);
+    pointer-events: none;
+}
+
+.pk-guide-card:empty {
+    visibility: hidden;
+}
+
+/* a guide of several steps: its count, the step, and "Do it for me" or "Done", which take the pointer */
+.pk-guide-steps {
+    pointer-events: auto;
+}
+
+.pk-guide-text {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+}
+
+.pk-guide-count {
+    color: var(--pk-guide-card-border);
+    font-size: var(--pk-small);
+    font-weight: var(--pk-weight-strong);
+}
+
+.pk-guide-btn {
+    margin-top: 8px;
+}
+
+/* the card's arrow at the marked control, on the edge that faces it: a square turned by 45°, its two
+   outer sides drawn in the card's frame */
+.pk-guide-arrow {
+    position: absolute;
+    width: var(--pk-guide-arrow);
+    height: var(--pk-guide-arrow);
+    margin: calc(var(--pk-guide-arrow) / -2);
+    box-sizing: border-box;
+    border: 0 solid var(--pk-guide-card-border);
+    background: var(--pk-guide-card-bg);
+    transform: rotate(45deg);
+}
+
+.pk-guide-arrow-right {
+    left: calc(var(--pk-guide-width) / -2);
+    border-bottom-width: var(--pk-guide-width);
+    border-left-width: var(--pk-guide-width);
+}
+
+.pk-guide-arrow-left {
+    right: calc(var(--pk-guide-width) / -2);
+    margin-right: calc(var(--pk-guide-arrow) / -2);
+    border-top-width: var(--pk-guide-width);
+    border-right-width: var(--pk-guide-width);
+}
+
+.pk-guide-arrow-below {
+    top: calc(var(--pk-guide-width) / -2);
+    border-top-width: var(--pk-guide-width);
+    border-left-width: var(--pk-guide-width);
+}
+
+.pk-guide-arrow-above {
+    bottom: calc(var(--pk-guide-width) / -2);
+    margin-bottom: calc(var(--pk-guide-arrow) / -2);
+    border-right-width: var(--pk-guide-width);
+    border-bottom-width: var(--pk-guide-width);
+}
+
+/* the report dimmed around what the guide keeps clear (help-place.js: its holes) */
+.pk-guide-dim {
+    position: fixed;
+    z-index: 60;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    color: var(--pk-guide-dim);
+    pointer-events: none;
+}
+
+.pk-guide-dim svg {
+    display: block;
+    fill: currentcolor;
+}
+
+.pk-help {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 0;
+}
+
+.pk-help-heading {
+    padding: 2px 8px 0;
+}
+
+.pk-help-row .pk-option-text {
+    flex: 1;
+}
+
+.pk-help-body {
+    padding: 4px 8px;
+}
+
+/* a host's long answer, or a long word in it or in a step (an address, a field's name), wraps inside
+   the help (#1135): the grid's one column never grows past it */
+.pk-help-steps,
+.pk-help-answer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    overflow-wrap: anywhere;
+}
+
+.pk-help-steps {
+    padding-left: 1.4em;
+}
+
+/* what Show me adds first (a field the question needs): a notice, not a grey hint */
+.pk-help-notice {
+    margin: 4px 0 0;
+    padding: 8px 10px;
+    border: 1px solid var(--pk-accent);
+    border-radius: var(--pk-radius);
+    background: var(--pk-note);
+    color: var(--pk-text);
+}
+
+.pk-help-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    margin-top: 10px;
+}
+
+.pk-help-show {
+    border-color: var(--pk-primary-bg);
+    background: var(--pk-primary-bg);
+    color: var(--pk-primary-text);
+}
+
+.pk-help-show:hover:not(:disabled) {
+    background: var(--pk-primary-hover-bg);
+}
+
+.pk-help-moved p {
+    padding: 4px 6px;
+}
+
+/* the help's popover keeps one width, whatever its list holds: a search that narrows the list, or
+   finds nothing, does not make it jump */
+.pk-help-menu:not(.pk-sheet) {
+    width: 380px;
+    max-width: min(380px, calc(100vw - 16px));
+}
+
+/* the title of a question or of All questions takes the focus when it opens, so a screen reader
+   reads it; it is no control, so it draws no focus ring */
+.pk-help .pk-level-title[tabindex="-1"]:focus-visible {
+    outline: none;
+}
+
+/* "All questions": below a rule, in the accent's colour with its count, so it does not read as one
+   more question */
+.pk-help-all {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.55em;
+    width: 100%;
+    min-height: var(--pk-target);
+    margin-top: 2px;
+    padding: 0.5em 0.6em 0.3em 0.45em;
+    border: 0;
+    border-top: 1px solid var(--pk-border);
+    border-radius: 0;
+    background: transparent;
+    color: var(--pk-help-all-text);
+    font: inherit;
+    font-weight: var(--pk-weight-strong);
+    text-align: left;
+    cursor: pointer;
+}
+
+.pk-help-all:hover,
+.pk-help-all:focus-visible {
+    background: var(--pk-surface-3);
+    outline-offset: calc(-1 * var(--pk-focus-width));
+}
+
+.pk-help-all-text {
+    flex: 1;
+}
+
+.pk-help-all-count {
+    padding: 0 0.5em;
+    border-radius: 999px;
+    background: var(--pk-help-all-count-bg);
+    color: var(--pk-text);
+    font-weight: var(--pk-weight-normal);
+    font-size: var(--pk-small);
+}
+
+.pk-help .pk-level-nothing .pk-link {
+    margin: 4px 8px;
+}
+
 .pk-note {
     display: flex;
     align-items: center;
@@ -4435,6 +4736,14 @@
     .pk-root .pk-chip.pk-chip .pk-sort-glyph {
         color: CanvasText;
     }
+
+    /* "Show me"'s rings are box shadows, which forced colours drop (#1138): an outline in the system's
+       highlight instead, inside the control as the ring is (the origin's is an outline already) */
+    .pk-root [data-pk-guided],
+    .pk-guide-ring {
+        outline: var(--pk-guide-width) solid Highlight;
+        outline-offset: calc(-1 * var(--pk-guide-width));
+    }
 }
 
 .pk-toolbar.pk-wrap .pk-grow {
@@ -4543,8 +4852,9 @@
 
     /* every button and row a finger taps: the buttons, the tabs, the zones' heading, a chip, a
        choice of segments, a search row, a menu's rows (in levels or not), the quiet text buttons, a
-       section's fold and a value's row in a filter. A finger's size, whatever text they hold (#72) */
-    .pk-root :is(.pk-btn, .pk-icon-btn, .pk-tab, .pk-section-fold, .pk-chip-label, .pk-segmented > button, .pk-search, .pk-option, .pk-level-back, .pk-action, .pk-link, .pk-fsection-toggle, .pk-value > label) {
+       section's fold, a value's row in a filter and the help's All questions. A finger's size,
+       whatever text they hold (#72) */
+    .pk-root :is(.pk-btn, .pk-icon-btn, .pk-tab, .pk-section-fold, .pk-chip-label, .pk-segmented > button, .pk-search, .pk-option, .pk-level-back, .pk-action, .pk-link, .pk-fsection-toggle, .pk-value > label, .pk-help-all) {
         min-height: var(--pk-target-touch);
     }
 

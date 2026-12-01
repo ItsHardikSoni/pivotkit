@@ -241,7 +241,8 @@ applies.
 | A value | Summarize by, Show as, Number format, Highlight (side by side), Name, Move to, Remove field | Summarize by, Show as, Number format, Name, Move to |
 | Table settings | Totals, Rows (Expand all, Collapse all with what it keeps: "Show Region only") | |
 | Chart settings | the chart types, then Value labels, Legend, Title, Axis, Tooltip, Reference lines, Entries, Layout | each Display topic. Layout ends with "Show each Country" and "Show Region only" |
-| More | Help, then the toolbar's buttons that do not fit | Help (Show tips, Show explanations, Show dismissed tips again, Keyboard shortcuts), Keyboard shortcuts |
+| More | Tips and help (How do I…?, Help button in the toolbar, Show tips, Show explanations, Show dismissed tips again), then the toolbar's buttons that do not fit. With `help={false}`: Help, then the buttons | With `help={false}`: Help (the switches, Keyboard shortcuts), Keyboard shortcuts |
+| How do I…? | the questions asked most in their groups and Keyboard shortcuts, a list box with a search; below it All questions ([Help](../use/help.md)) | All questions, each question's answer, Keyboard shortcuts |
 | Views | This view (Save "…", Save as…), Shared views, My views (each entry with its Publish and Delete as items next to it), Share this view (Copy link, Copy view as JSON, Download view, Open view file…) | Save as, Open view file, the question before a delete, a publish or a Save over a shared view |
 
 The chip menus have a search above their first level, and `/` focuses it.
@@ -290,7 +291,7 @@ as, Excel and CSV in the export menu, and Labels and Group labels of the chart.
 - It is the same button as a field's "i". Its name is "About <setting>".
 - A menu row stays one line. Next to an item of a menu in levels (the totals), the "i" is for the
   pointer. The item carries its text as its description, so the arrow keys stay on the items.
-- More, Help, "Show explanations" (or `settingInfo`) hides them all.
+- More, "Show explanations" (or `settingInfo`) hides them all.
 - The export menu is a dialog, so Tab reaches each format's "i".
 
 The report disables an entry that would change nothing. In a menu in levels it uses
@@ -305,6 +306,103 @@ says why:
 - Expand all and Collapse all.
 - The chart image: "Switch to Chart first."
 - A pie's Labels, while value labels are off.
+
+### The help { #help }
+
+The help **How do I…?** ([Help](../use/help.md)) is a button after More and the first entry of More.
+Its list is a dialog: a search, a list box of the questions in groups, the keyboard shortcuts last.
+It shows the first 12 questions: the host's own, then the built-in ones asked most (where `builtIn`
+lists none of those, its first ones). Below it, after a
+rule, **All questions** opens a level with every question in its group. The search finds every
+question, by its words and by more words of a built-in question ("pdf", "undo").
+
+| Prop | Values |
+| --- | --- |
+| `help` | `true` (default): the button and More's entry; short of room the button shows its "?" alone before any other button moves. `"more"`: More's entry only. `false`: neither; More starts with Help, the tips' switches and the keyboard shortcuts. |
+| `docsUrl` | A base URL, followed by the page's path and anchor (`use/filters/#top-n`); a function of the topic's id (`"top-n"`) that returns a URL or nothing; `false`. Default: the pivotkit docs. Only an http(s) or a relative address becomes a link. An own question's `docs` wins over it. |
+| `helpTopics` | `{ builtIn, own }`. `builtIn`: `true` (default) every built-in question, `false` none, a list of ids only those. `own`: the host's own questions, listed before the built-in ones. |
+
+The built-in questions' ids, by group: `add-field` (Fields); `filter`, `date-range`, `top-n`, `sort-value`, `group-dates`, `filter-rule`,
+`number-ranges` (Filter and sort); `drill-down`, `subtotals`, `grand-totals`, `expand-collapse`,
+`swap` (Table); `chart`, `chart-type`, `value-labels`, `legend`, `chart-title`, `reference-line`,
+`chart-image` (Chart); `percent`, `summarize`, `number-format`, `highlight`, `rename` (Values);
+`export`, `export-csv`, `print`, `share`, `load-data`, `undo`, `start-over` and `full-screen`
+(Export and more). The list shows `add-field`, `filter`, `date-range`, `top-n`, `sort-value`,
+`group-dates`, `drill-down`, `chart`, `percent`, `export`, `share` and `load-data` first.
+`drill-down`, `share`, `load-data` and `full-screen` show only where the report offers them,
+`date-range`, `group-dates` and `number-ranges` only where the data has a date or a number field. To
+leave one out, list the others. An own question is an object:
+
+- `id`: 1 to 64 letters, digits, `-` or `_`. Not a built-in question's id, and not one of the
+  help's own parts: `shortcuts`, `search`, `list`, `all`, `clear`, `more`, `nothing`, `panel`, `title`, `back`,
+  `steps`, `answer`, `none`, `note`, `notice`, `show`, `card`, `card-count`, `card-text`, `do`, `done`,
+  `dim`, `origin`, `moved`, `in-toolbar`, `ring` and `docs`.
+- `question` (at most 200 characters) and `answer` (at most 2,000): one text for every language, or
+  `{ en, de }`. Without `de`, a German report shows `en`, marked `lang="en"`. One text counts as
+  every language's. Give English text as `{ en }`, and a German report marks it English. A line break in the answer starts a paragraph.
+- `group`: a built-in group's id (`fields`, `filter`, `table`, `chart`, `values`, `export`) or a
+  heading of its own (at most 60 characters). A heading that is a built-in group's name in English
+  or German, in any case ("Fields", "Felder"), is that group. Without it, the question goes under General. The
+  host's own headings come first, in the order of their first question, then the built-in groups.
+  In a built-in group, the host's own questions come first.
+- `docs`: the address of "Read more in the docs", or `false` for none. Without it, a `docsUrl`
+  function gives the address for the question's id. A base URL or `false` in `docsUrl` does not
+  apply to own questions.
+- `show`: `{ target, text? }`, optional. With it, the answer has **Show me**: it scrolls the page's
+  element with the id `target` into view, rings it, gives it the focus where it takes one, and says
+  `text` on a card alone (one step, no count), else the answer's first paragraph, cut to 200 characters.
+  The reader's next press or key ends it. `target` is an id like `id` above, never a
+  selector; `text` has at most 200 characters, like `question`. An element whose id holds other
+  characters (`.`, `:`) needs another id. Give a long answer a short `text` that names the element:
+  the card is what a screen reader says. Where the page has no such element, or hides it, the answer
+  says so instead.
+
+**Show me** of an own question looks the id up with `getElementById` in the document or shadow root
+the report is in, then in the tree of each shadow host around it, out to the document. So the web
+component finds an element of the page around `<pivot-report>`. An element inside another shadow
+root, one of the report's own, or one the page does not show (`display: none`, a closed `<details>`) is not found. Of
+two elements with the same id, the tree's first counts. The card ends when the element leaves the
+page or is hidden.
+
+The help shows these texts as text. A text with `<` before a letter, `/`, `!` or `?` reads as
+markup and is refused. At most 50 own questions count. A wrong entry is left out, and the console
+says once which one and why, when the help first opens. A wrong `builtIn` lists every built-in
+question, a wrong `own` none of its own.
+
+```jsx
+<PivotReport
+  data={rows}
+  helpTopics={{
+    builtIn: ["filter", "top-n", "chart", "export"],
+    own: [{ id: "access", question: { en: "Who may see this data?", de: "Wer darf diese Daten sehen?" }, answer: "Your team lead grants access.", docs: "https://intranet.example/pivot-access" },
+      { id: "request", question: "Where do I ask for access?", answer: "Use the form Request access next to the report.", show: { target: "access-form" } }]
+  }}
+/>
+```
+
+- The reader's switch "Help button in the toolbar" is `-help` in [`dismissedTips`](react.md#prop-dismissedtips).
+  The note on More shows the first time the reader takes the button out; `-help-noted` there keeps that
+  it did. Without `storageKey`, the report keeps it only while it is on the page.
+- **Show me** walks the steps a reader clicks: a chip or a toolbar button, the entry of its menu, the
+  entry of its level. Each step marks one control with `data-pk-guided`, a ring of its own
+  (`--pk-guide-ring`), and gives it the focus. A card in the top layer says the step: "Step 2 of 3"
+  (`role="status"`), what to do, and **Do it for me** (a click on the control) or, at the last step,
+  **Done**. The reader's click on the control, or Enter, takes the step. Nothing changes the report
+  otherwise. Escape, Done, a click elsewhere or the control going away ends it. The marked control's
+  `aria-describedby` names the card's text. The control a menu opens from gets
+  `data-pk-guide-origin` and a ring over it (`--pk-guide-origin`) to the end; where the menu covers
+  it (a bottom sheet, a short window) the ring goes around the menu's head or level title, with the
+  zone after it. The rest of the report is dimmed
+  (`--pk-guide-dim`), except in forced colours. An element of the page is not marked: the report
+  draws the same ring over it (`help-ring`). Do it for me and Done take a pointer; by the keyboard,
+  Enter on the marked control takes the step and Escape ends it.
+- What has to open first is a step of its own: the zones, the field list, the other tab, More. A
+  question about a type of field that is in the data but not in Rows or Columns names it
+  (`help-notice`) and walks the reader through adding it to Rows first. A control greyed out now is not marked: the answer says
+  why (`help-none`). Saving a view has a step for naming it, without Do it for me, then goes on to
+  Copy link; without a link, `help-note` says so. A question of one step (Swap, Undo) has Done and
+  no count.
+- The built-in questions are English and German; a report in another language shows them in English.
 
 ## Form fields
 
@@ -336,7 +434,9 @@ the layout:
 | `chart-types` | the group of chart types in Chart settings; each type is `chart-<type>` |
 | `chart-show-each`, `chart-show-only` | Chart settings › Layout: "Show each …" and "Show … only" |
 | `expand-all`, `collapse-all` | the same in Table settings |
-| `more`, `more-help` | More, and its Help entry |
+| `more`, `more-help` | More, and its first entry: How do I…? (with `help={false}`: Help) |
+| `help`, `help-<topic>`, `help-all`, `help-show`, `help-notice`, `help-note`, `help-none` | the help's button, a question of its list, All questions, Show me, what Show me adds first, what it leaves out, why there is nothing to show |
+| `help-card`, `help-card-count`, `help-card-text`, `help-do`, `help-done`, `help-dim`, `help-origin`, `help-ring` | Show me's card at the control it marks (`[data-pk-guided]`), its count and step, Do it for me, Done, the dimming, the origin's ring, the ring over a page's element |
 
 ## Popovers and the host page
 

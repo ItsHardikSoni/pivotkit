@@ -528,7 +528,32 @@ const SHOTS = [
         open: (page) => page.getByTestId("start-over").click()
     },
     {
-        // More on a phone: Help first, then Start over's two entries and Views, a rule between the groups
+        // How do I…?: its search, the questions asked most in their groups, the keyboard shortcuts, All questions below
+        name: "help-list",
+        query: "data=weather",
+        size: TALL,
+        open: async (page) => {
+            await page.getByTestId("help").click();
+            await page.getByTestId("help-list").waitFor();
+        }
+    },
+    {
+        // Show me of "How do I filter?", step 2 of 3: the field's chip ringed as the origin, its menu
+        // open with Filter ringed, the card with Do it for me beside the menu, the rest dimmed
+        name: "help-show",
+        query: "data=weather",
+        size: WIDE,
+        open: async (page) => {
+            await page.getByTestId("help").click();
+            await page.getByTestId("help-filter").click();
+            await page.getByTestId("help-show").click();
+            await page.getByTestId("help-do").click();
+            await page.locator('[data-testid="topic-filter"][data-pk-guided]').waitFor();
+            await page.locator('[data-testid="help-card-text"]:not(:empty)').waitFor();
+        }
+    },
+    {
+        // More on a phone: Tips and help first, then Start over's two entries and Views, a rule between the groups
         name: "more-menu",
         query: "data=sales",
         size: PHONE,

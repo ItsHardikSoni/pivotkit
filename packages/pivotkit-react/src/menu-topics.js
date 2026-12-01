@@ -22,14 +22,15 @@ import { TOTALS, filterState, keepsBlanks, measureChoices, quickChoice, ruleKind
  * does what it does; `closes`: the menu closes after it (the chip it belongs to is replaced, or moves
  * away). `checkbox`: a switch (`checked` on or off) instead of one of several; `disabled` with the
  * `reason`; `info`: the id of its explanation (labels.settingInfo). `open`: the id of a topic whose
- * level it opens (after `run`; Back puts the focus on `backTo`, else on the choice), instead of applying; `actions`: an entry's own actions next to it
+ * level it opens (after `run`; Back puts the focus on `backTo`, else on the choice), instead of applying; `dialog`: it
+ * opens a dialog of its own (the help); `actions`: an entry's own actions next to it
  * (choices themselves, drawn as icon buttons with `label`); `color`: a colour field beside it, a menu
  * item that opens the browser's colour picker (`pick` gets #rrggbb), its dot in `shown` where the chart draws
  * another colour than `value`; `current`: the entry shown now. A switch
  * (`checkbox`) keeps its level open after it, so people flip several in a row.
  * @typedef {{ id: string, text: string, change?: () => { view: any, note: any } | null, run?: () => void, checked?: boolean,
  *   hint?: string, icon?: string, closes?: boolean, checkbox?: boolean, disabled?: boolean, reason?: string, info?: string,
- *   keywords?: string, open?: string, backTo?: string, actions?: Array<Choice & { label: string }>, current?: boolean, testId?: string, label?: string,
+ *   keywords?: string, open?: string, dialog?: boolean, backTo?: string, actions?: Array<Choice & { label: string }>, current?: boolean, testId?: string, label?: string,
  *   color?: { id: string, value: string, shown?: string, label: string, pick: (color: string) => void },
  *   tags?: Array<{ icon: string, text: string }>, className?: string, note?: string, scale?: string[] }} Choice
  * `tags`: small marks after the text (the zones a field is in), hidden from assistive technology;
@@ -610,28 +611,41 @@ export function tableTopics({ view, labels, folding, act }) {
 }
 
 /**
- * The topics of "More": Help first, a level with the tips' switches (where the host leaves them to
- * the user) and a row that opens the keyboard shortcuts (a panel, toolbar-panels.jsx). The toolbar's
- * buttons that moved into More follow below it (toolbar.jsx).
+ * The topics of "More". With the report's help (`help`): first the group "Tips and help", its entries
+ * right there - "How do I…?" (opens the help, whose last row holds the keyboard shortcuts), the help
+ * button's switch (where the button can be in the toolbar: `help.inToolbar` is not null; either way
+ * it closes More, where the note on More shows the first time the button goes) and the tips' switches (where the host leaves them to the user). Without it: Help first, a level with the
+ * tips' switches and a row that opens the keyboard shortcuts (a panel, toolbar-panels.jsx). The
+ * toolbar's buttons that moved into More follow below (toolbar.jsx).
  * @param {{ labels: any, tips: { controls: boolean, on: boolean, canReset: boolean }, explanations: { on: boolean } | null,
- *   act: { tipsOn: (on: boolean) => void, resetTips: () => void, explain: (on: boolean) => void } }} input
+ *   help?: { inToolbar: boolean | null } | null,
+ *   act: { tipsOn: (on: boolean) => void, resetTips: () => void, explain: (on: boolean) => void, openHelp?: () => void, helpInToolbar?: (on: boolean) => void } }} input
  * @returns {Topic[]}
  */
-export function moreTopics({ labels, tips, explanations, act }) {
+export function moreTopics({ labels, tips, explanations, help = null, act }) {
     /** @type {Choice[]} */
-    const help = [];
+    const switches = [];
     if (tips.controls) {
-        help.push({ id: "show-tips", text: labels.showTips, checkbox: true, checked: tips.on, run: () => act.tipsOn(!tips.on) });
+        switches.push({ id: "show-tips", text: labels.showTips, checkbox: true, checked: tips.on, run: () => act.tipsOn(!tips.on) });
     }
     if (explanations) {
-        help.push({ id: "show-explanations", text: labels.showSettingInfo, checkbox: true, checked: explanations.on, run: () => act.explain(!explanations.on) });
+        switches.push({ id: "show-explanations", text: labels.showSettingInfo, checkbox: true, checked: explanations.on, run: () => act.explain(!explanations.on) });
     }
     if (tips.controls) {
-        help.push({ id: "reset-tips", text: labels.resetTips, icon: "reset", disabled: !tips.canReset, run: act.resetTips });
+        switches.push({ id: "reset-tips", text: labels.resetTips, icon: "reset", disabled: !tips.canReset, run: act.resetTips });
     }
-    help.push({ id: "shortcuts", text: labels.shortcutsTitle, icon: "info", open: "shortcuts" });
+    if (help) {
+        /** @type {Choice[]} */
+        const own = [{ id: "open-help", testId: "more-help", text: labels.helpButton, icon: "help", closes: true, dialog: true, run: act.openHelp }];
+        if (help.inToolbar !== null) {
+            // switched off, More closes: the note on More says where the help went (help-extras.jsx)
+            own.push({ id: "help-in-toolbar", text: labels.helpInToolbar, checkbox: true, checked: help.inToolbar, closes: true, run: () => act.helpInToolbar?.(!help.inToolbar) });
+        }
+        return [{ id: "tipsHelp", title: labels.tipsAndHelp, kind: "inline", titled: true, groups: [{ choices: [...own, ...switches] }] }];
+    }
+    switches.push({ id: "shortcuts", text: labels.shortcutsTitle, icon: "info", open: "shortcuts" });
     return [
-        { id: "help", title: labels.helpAndShortcuts, levelTitle: labels.help, kind: "menu", icon: "info", testId: "more-help", groups: [{ choices: help }] },
+        { id: "help", title: labels.helpAndShortcuts, levelTitle: labels.help, kind: "menu", icon: "info", testId: "more-help", groups: [{ choices: switches }] },
         { id: "shortcuts", title: labels.shortcutsTitle, kind: "panel", hidden: true, levelTitle: `${labels.help} › ${labels.shortcutsTitle}` }
     ];
 }

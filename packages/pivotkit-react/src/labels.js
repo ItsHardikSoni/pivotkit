@@ -42,7 +42,7 @@ export const en = {
     fieldsHint: "Drag a field into Rows, Columns, Values or Filters, or open its menu.",
     searchFields: "Search fields",
     // the field list's keys, for screen readers (the list is one stop of the Tab order)
-    fieldListKeys: "Arrow keys up and down move between the fields, left and right to a field's grip, its i and its menu. Enter adds the field, Shift+F10 opens its menu.",
+    fieldListKeys: "Arrow keys up and down move between the fields, left and right to a field's drag handle, its “i” and its menu. Enter adds the field, Shift+F10 opens its menu.",
     noFieldMatch: "No field matches “{query}”.",
     fieldMenu: "Options for {field}",
     addTo: "Add to {zone}",
@@ -98,8 +98,10 @@ export const en = {
     zonesTitle: "Fields in the report",
     zonesHint: "Drag fields into Filters, Columns, Rows and Values, or use Add in each one.",
     layoutEmpty: "No fields placed yet",
-    // always at the end of the toolbar: Help first, then the buttons that do not fit
+    // at the end of the toolbar: its help first, then the buttons that do not fit
     more: "More",
+    // the help's button after More ("?" alone where the toolbar is short of room)
+    helpButton: "How do I…?",
     // the Views menu: the saved views (the host's templates) and sharing
     views: "Views",
     // loading data (allowImport): the Data button, its dot while a file's data is shown, the empty report

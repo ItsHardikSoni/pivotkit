@@ -141,6 +141,8 @@ the short version. The [comparison](compare.md) sets pivotkit beside other pivot
 ## Explanations, tips and messages { #tips }
 
 - Help where people need it ([small screens, menus and tips](use/layout.md), [behaviour reference](use/behaviour.md)):
+    - **How do I…?**: the questions people ask most, all questions by group, the application's own,
+      and **Show me**, which walks you through the steps in the report ([help](use/help.md)).
     - An **i** next to each zone, each field the application describes and each setting that needs
       one.
     - Tips one at a time above the result.
@@ -148,8 +150,9 @@ the short version. The [comparison](compare.md) sets pivotkit beside other pivot
     - Status messages.
     - Parts of a view that could not be used, in plain words.
     - Menus in levels with a search, and an × in every text field.
-- Developers: `tips`, `storageKey`, `dismissedTips`, `onTipDismiss`, `fieldInfo`, `zoneInfo` and
-  `settingInfo` ([tips](reference/react.md#tips)).
+- Developers: `tips`, `storageKey`, `dismissedTips`, `onTipDismiss`, `fieldInfo`, `zoneInfo`,
+  `settingInfo` ([tips](reference/react.md#tips)), `help`, `docsUrl` and `helpTopics`
+  ([help](reference/react-layout.md#help)).
 
 ## Keyboard and screen readers { #accessibility }
 

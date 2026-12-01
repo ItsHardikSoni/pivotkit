@@ -16,7 +16,7 @@ import { activeIn, rootOf, stopAfter } from "./dom.js";
 import { Icon } from "./icons.jsx";
 import { fill } from "./labels.js";
 import { ClearInput } from "./clear-input.jsx";
-import { HelpContext } from "./help.js";
+import { HelpContext, guided } from "./help.js";
 import { Group, OptionLine, menuItemRole } from "./popover.jsx";
 import { SettingInfo } from "./section.jsx";
 import { rowName, searchEntries, searchHits, SEARCH_HITS, stepIndex, typeAheadIndex } from "./menu-topics.js";
@@ -42,7 +42,7 @@ function Scroller({ className, testId, children }) {
  * changes size.
  * @returns {(node: HTMLElement | null) => void}
  */
-function useMoreBelow() {
+export function useMoreBelow() {
     const [node, setNode] = useState(/** @type {HTMLElement | null} */ (null));
     useEffect(() => {
         if (!node) {
@@ -209,6 +209,8 @@ export function MenuList({ label, labelledBy, describedBy, className, close, chi
  */
 export function MenuItem({ id, text, onSelect, checked, checkbox, hint, icon, danger, testId, start, plain, label, className, disabled, reason, haspopup, level, description, current, note, children }) {
     const role = menuItemRole(checked, checkbox);
+    const { guide } = useContext(HelpContext);
+    const key = testId ?? id;
     const reasonId = useId();
     // the line under the text: why it is off, or what choosing it does
     const sub = disabled ? reason : note;
@@ -230,14 +232,15 @@ export function MenuItem({ id, text, onSelect, checked, checkbox, hint, icon, da
             data-pk-text={plain ?? (typeof text === "string" ? text : undefined)}
             data-pk-start={start ? "" : undefined}
             data-pk-level={level}
-            data-testid={testId ?? id}
+            data-testid={key}
+            {...guided(guide, key)}
             onClick={disabled ? undefined : onSelect}
         >
             <span className="pk-option-icon">{checked || current ? <Icon name="check" /> : icon ? <Icon name={/** @type {any} */ (icon)} /> : null}</span>
             <span className="pk-option-text">
                 {text}
                 {sub ? (
-                    <OptionLine id={reasonId} testId={`${testId ?? id}-${disabled ? "reason" : "note"}`}>
+                    <OptionLine id={reasonId} testId={`${key}-${disabled ? "reason" : "note"}`}>
                         {sub}
                     </OptionLine>
                 ) : null}
@@ -264,7 +267,7 @@ function ChoiceItem({ choice: c, onPick, start }) {
     const text = c.info && explain && labels?.settingInfo && Object.hasOwn(labels.settingInfo, c.info) ? labels.settingInfo[c.info] : null;
     const className = [c.open ? "pk-topic-row" : null, c.className].filter(Boolean).join(" ") || undefined;
     const item = (
-        <MenuItem id={c.id} testId={c.testId} text={c.text} label={c.label} hint={c.hint} icon={c.icon} checked={c.checked} checkbox={c.checkbox} current={c.current} disabled={c.disabled} reason={c.reason} description={text} note={c.note} start={start} haspopup={c.open ? "dialog" : undefined} className={className} onSelect={() => onPick(c)}>
+        <MenuItem id={c.id} testId={c.testId} text={c.text} label={c.label} hint={c.hint} icon={c.icon} checked={c.checked} checkbox={c.checkbox} current={c.current} disabled={c.disabled} reason={c.reason} description={text} note={c.note} start={start} haspopup={c.open || c.dialog ? "dialog" : undefined} className={className} onSelect={() => onPick(c)}>
             {(c.tags ?? []).map((t) => (
                 <span key={t.text} className="pk-tag" aria-hidden="true">
                     <Icon name={/** @type {any} */ (t.icon)} size={12} />
@@ -404,6 +407,7 @@ function TopicNote({ topic }) {
  * between it and what comes before, as every menu's groups).
  */
 function TopicFirst({ topic, labels, onPick, onOpen }) {
+    const { guide } = useContext(HelpContext);
     if (topic.hidden) {
         return null;
     }
@@ -448,7 +452,7 @@ function TopicFirst({ topic, labels, onPick, onOpen }) {
         </Group>
     ) : (
         <>
-            <div role="group" aria-label={topic.title} data-testid={`topic-${topic.id}`}>
+            <div role="group" aria-label={topic.title} data-testid={`topic-${topic.id}`} {...guided(guide, `topic-${topic.id}`, false)}>
                 {items}
             </div>
             <TopicNote topic={topic} />

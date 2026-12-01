@@ -6,8 +6,21 @@ All notable changes to `pivotkit-element` are documented in this file. The forma
 
 ## [Unreleased]
 
+### Added
+
+- The help **How do I…?** of pivotkit-react, in the shadow root too, with the attributes `help`
+  (`"false"`, `"more"`) and `docs-url` (a URL or `"false"`); `docsUrl` also takes a function as a
+  property. Its list and Show me are a load group of their own after the menus ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+- The property `helpTopics`, as pivotkit-react's prop: the built-in questions to list and the page's
+  own questions, with Show me on an element of the page by its id ([#919](https://github.com/eizedev/pivotkit/issues/919)).
+
 ### Changed
 
+- The style rules of the groups loaded later load with them: the live report's with the `server`
+  group ([#1021](https://github.com/eizedev/pivotkit/issues/1021)), the help's with the help. Their places in the stylesheet stay those of
+  one sheet.
+- `chartThemeFrom` and pivotkit-core's chart defaults leave the first load: only a drawn chart, the
+  menus and an export read them ([#928](https://github.com/eizedev/pivotkit/issues/928)).
 - The HTML report's filters and summary write relative date ranges in plain English: "Date is
   this year", "Date is yesterday", "Date is before the last 2 months". See pivotkit-core's changelog
   ([#925](https://github.com/eizedev/pivotkit/issues/925)).
