@@ -22,7 +22,10 @@ All notable changes to `pivotkit-react` are documented in this file. The format 
   step and **Do it for me**, or **Done** at the last. Nothing changes the report without the
   reader's click or Do it for me. The control a menu opens from keeps a ring to the end, where the
   menu covers it (a bottom sheet, a short window) the menu's head with the zone; the rest of the
-  report is dimmed. What has to open first (the
+  report is dimmed. The card stays off that control and its ring: in a short window it moves along
+  the menu, and above a bottom sheet without room for it, it goes to the window's top edge, or to
+  the bottom over the end of the sheet's list ([#1166](https://github.com/eizedev/pivotkit/issues/1166),
+  [#1167](https://github.com/eizedev/pivotkit/issues/1167)). What has to open first (the
   zones, the field list, the other tab, More) is a step of its own. A question about a date or a
   number field that is in the data but not in Rows or Columns names it and walks the reader through
   adding it to Rows first;
