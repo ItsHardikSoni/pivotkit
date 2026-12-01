@@ -17,6 +17,15 @@ All notable changes to `pivotkit-server` are documented in this file. The format
   For a source that needs longer, raise `rest.records.loadMs`
   ([#926](https://github.com/eizedev/pivotkit/issues/926)).
 
+### Added
+
+- `GET /api/v1/sources/{id}/views/{name}` gives a [named view](https://pivotkit.eize.dev/reference/sources/#views)
+  itself, so a host page can open it as its start layout. It answers for the views `GET /sources`
+  lists for the caller, under the scopes of `describe_source`. A view that uses a field hidden from
+  the caller answers as one that is not there. One that holds values of a field the caller sees at
+  `summary` is `NOT_ALLOWED`, as for a link
+  ([#694](https://github.com/eizedev/pivotkit/issues/694)).
+
 ### Fixed
 
 - The OpenAPI document lists 502 for every route that reads a source: the rows route,
