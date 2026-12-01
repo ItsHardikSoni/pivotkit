@@ -26,8 +26,7 @@ on the same port.
 This page is the reference.
 
 The REST service is at `/api/v1`, for example `https://reports.example.com/api/v1`. Its
-[OpenAPI document](#openapi) sits at the server's root, not under `/api/v1`:
-`https://reports.example.com/openapi.json`.
+[OpenAPI document](#openapi) is at the server's root.
 
 ```bash
 npm install --global pivotkit-server pivotkit-mcp
@@ -47,7 +46,7 @@ The routes are RPC-style (`POST /views/validate`), one per operation of the
 | --- | --- | --- |
 | `GET /sources` | `list_sources` | The sources the caller may use: id, title, whether a link or a schedule works, the parameters a source takes, its [named views](sources.md#views), and where known its row count and data date ([below](#source-list)) |
 | `GET /sources/{id}`, `POST /sources/describe` | `describe_source` | A source's fields with their type, level and counts, the aggregators and filters each works with, example views, its named views. The POST takes `{ "source": "<id>" }` |
-| `GET /sources/{id}/views/{name}` | none (REST only) | A [named view](sources.md#views) itself, `{ name, title, description, view }`, for a page's start layout. Under the scopes of `describe_source` |
+| `GET /sources/{id}/views/{name}` | none (REST only) | A [named view](sources.md#views) itself, for a page's start layout ([below](#named-views)) |
 | `POST /views/suggest` | `suggest_view` | A draft view from the source's fields, with the fields it picked (`picks`). A `layout` replaces the parts it gives |
 | `GET /views/guide` | `get_view_guide` | How to write a view: its keys, the vocabulary, example views |
 | `POST /views/validate` | `validate_view` | Errors and warnings of a view against a source, each with its place and, for a misspelt name, the name meant (`suggestion`) |
@@ -66,8 +65,8 @@ A POST takes its input as JSON (`Content-Type: application/json`), at most 2 MiB
 [send its own data](#data) can also send multipart, up to `rest.data.maxBytes`. The
 [OpenAPI document](#openapi) holds the input and the answer of each route.
 
-A view with errors is no error. The answer is 200 with `ok` or `valid` false, and its `findings` say
-what to fix. The file route answers 422.
+A view with errors is no error. The answer is 200 with `ok` or `valid` false, so check that first.
+Its `findings` say what to fix. The [file route](#downloads) answers 422.
 
 `validate`, `render`, `render/file`, `link` and `schedules/draft` take a `layout` instead of a
 `view`. A layout is the view by field names (rows, columns, values, groupings), as the command line's
@@ -76,7 +75,7 @@ layout flags write it ([layout](report.md#operations)). `validate` and `render` 
 
 `render`, `render/file`, `link` and `schedules/draft` also take the name of a
 [named view](sources.md#views) as `view`, such as `"view": "by-region"`. `GET /sources` lists the
-names.
+names. `GET /sources/{id}/views/{name}` gives the view itself ([below](#named-views)).
 
 `source` is the id of a source the operator configured, or `inline:` for
 [data sent in the request](#data). Over REST, the server refuses files by path (`file:`) with
@@ -117,8 +116,9 @@ Over an open source (`"policy": { "default": "show" }`, title Sales), the same r
   "requestId": "Ab3_xY9-k2Q" }
 ```
 
-Every answer that works carries `requestId`, the id of the request's [log lines](#logging) and its
-`X-Request-Id` header. Give it to the operator when an answer looks wrong.
+Every answer that works carries `requestId`, and so does every [problem](#errors). It is the id of
+the request's [log lines](#logging) and its `X-Request-Id` header. Give it to the operator when an
+answer looks wrong: they [find its lines and what to change](operations.md#support-codes).
 
 Every answer over a source's data carries `dataAsOf`. `GET /sources` gives it per source where it is
 known ([below](#source-list)). `GET /views/guide` reads no data and has none. `dataAsOf` says when
@@ -146,7 +146,8 @@ A source with parameters takes their values as `params` with its id in a POST bo
 - A parameter's pattern runs under a time limit. A value it cannot check in time, also on a busy
   server, answers 503 `BUSY` with `retryable: true` ([the limits](mcp.md#configuration)).
 
-`render_view` saves the file in the server's output directory (`output.dir`) and says where:
+`render_view` saves the file in the server's output directory (`output.dir`) and says where in
+`output`, which is `null` for a view with errors:
 
 - `output.name` is the stored name.
 - `output.filename` is the name a person sees.
@@ -165,9 +166,6 @@ The server rewrites it, `name` too, to lower case with `-` for spaces (`Sales by
 keeps the title as its name. This is the mark by which the
 server knows its own files. A name that is taken gets `-2`, `-3` and so on, since the server never
 replaces a file.
-
-Check `ok` in the answer: a view with errors answers 200 with `ok: false` and `output: null`. The
-caller fetches the file from the address in `output`, or uses the [file route](#downloads).
 
 The field names in these examples are those of the `sales.csv` that `pivotkit example` writes, or
 made up. `GET /sources/{id}` lists the fields of your source and views built from them (`fields`,
@@ -236,6 +234,22 @@ A filter on an item of a `summary` field that does not exist validates and rende
 Nothing says why, since saying so would tell that the item does not exist. Only for a view of `show`
 fields does a render whose filters keep no rows have the warning `noRowsKept`.
 
+### A named view itself { #named-views }
+
+`GET /sources/{id}/views/{name}` answers the view itself, `{ name, title, description, view }`, for
+a page's start layout. `description` is at most 500 characters, and the answer leaves it out when
+the view has none. The route reads no data and takes the scopes of `describe_source`. A page
+handles these [errors](#errors):
+
+- 400 `INVALID_INPUT`: no view of that name, a view that uses a field hidden from the caller (it
+  answers alike), or a name with other characters than letters, digits, `-` and `_`, or over 80.
+- 403 `NOT_ALLOWED`: the view holds values of a field the caller sees at `summary`, or at
+  `values` only by the [automatic rule](mcp.md#auto-values) ([what a caller learns](sources.md#views)).
+- 403 `INSUFFICIENT_SCOPE`: the token lacks a scope `auth.toolScopes` gives `describe_source`.
+- 404 `SOURCE_NOT_FOUND`: no such source, or one the caller lacks the scopes for.
+- As on other routes: 401 `INVALID_TOKEN` without a sign-in, 403 `FILES_NOT_ALLOWED` for a
+  `file:` id, 429 and 503. A POST answers 405 `METHOD_NOT_ALLOWED`.
+
 ### Row count and data date in the list { #source-list }
 
 `GET /sources` gives a source's `rows` and `dataAsOf` once the server has read its data. A host page
@@ -295,9 +309,9 @@ shape in `policy.profiles`. A caller gets one profile, the first of these that n
    profiles name none.
 5. `auth.defaultProfile`, for every signed-in caller (a static token without a profile too).
 
-Without any of these, a caller gets the sources' own policy. With `auth.groupProfiles` set, the
-server refuses (403) a signed-in person whom none of these names instead
-([groups](mcp.md#groups)). Profiles are never merged.
+Without any of these, a caller gets the sources' own policy, never more. With `auth.groupProfiles`,
+a signed-in person whom none of these names gets 403 `NOT_ALLOWED` instead
+([groups](mcp.md#groups), `defaultProfile` below). Profiles are never merged.
 
 The server lays the profile over each source's policy:
 
@@ -307,7 +321,6 @@ The server lays the profile over each source's policy:
   level.
 - `items`, `rows`, `counts`, `inline` and `results` are the profile's where it sets them. A profile
   with `results: true` may download from a source whose own policy says `results: false`.
-- A caller without a profile gets the server's policy, never more.
 
 A caller bound to a profile never gets the automatic values rule. It gets what its profile and the
 source say. With `policy.autoValues: true`, a profile that only adds `results: true` (the `export`
@@ -362,14 +375,13 @@ which only the file route reads.
 
 | Key | Default | What it is |
 | --- | --- | --- |
-| `policy.profiles.<name>` | none | A profile: `default` (show, values or summary), `fields`, `items`, `rows`, `counts`, `inline`, `results`, `records` ([rows route](records.md#records)) |
+| `policy.profiles.<name>` | none | A profile: `default` (show, values or summary), `fields`, `items`, `rows`, `counts`, `inline`, `results`, `records` ([rows route](records.md#records)), `data` ([below](#data)) |
 | `policy.results`, `sources.<id>.policy.results` | false | Downloads through the file route for callers without a profile, per source |
 | `auth.tokens[].profile` | none | A static token's profile |
 | `auth.clientProfiles` | none | OAuth client id (`azp` or `client_id`) to profile: `{ "report-bot": "export" }` |
 | `auth.scopeProfiles` | none | OAuth scope to profile: `{ "pivotkit:export": "export" }` |
 | `auth.groupProfiles` | none | A person's group to profile, the first match wins: `[{ "group": "finance", "profile": "finance" }, { "group": "staff", "profile": "staff" }]` |
 | `auth.defaultProfile` | none | The profile of a signed-in caller that nothing above names |
-| `policy.data`, `policy.profiles.<name>.data` | false | The caller may send its own data ([below](#data)) |
 
 Groups to profiles, with a narrow profile for everyone else:
 
@@ -493,12 +505,12 @@ attachment.
 - Without that permission, the answer is 403 `NOT_ALLOWED`.
 - The route writes nothing to the output directory, and every download is a log event of its own.
 
+Its headers, besides [those of every answer](#headers):
+
 | Header | Value |
 | --- | --- |
 | `Content-Type` | the format's: `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`, `text/csv;charset=utf-8`, `application/json`, `text/html;charset=utf-8`, `image/svg+xml` |
 | `Content-Disposition` | `attachment; filename="..."; filename*=UTF-8''...` (the name without path or control characters, at most 80 characters) |
-| `X-Content-Type-Options` | `nosniff` |
-| `Cache-Control` | `no-store` |
 | `Content-Security-Policy` | `sandbox; default-src 'none'` (an HTML or SVG report runs nothing when a browser opens it) |
 
 A view with errors answers 422 `VIEW_HAS_ERRORS` with its `findings`.
@@ -570,7 +582,6 @@ refusals say `limit: clientRate` and `limit: clientShare` on the log line:
 | `rest.rateLimit.failedAuthPerMinute` | 30 | Refused tokens per address and minute. Beyond that, a wrong token from that address gets 429 instead of 401. A right one still works |
 | `rest.concurrency` | 4 | Requests of one caller at once |
 | `rest.inline` | false | csv and json results inline in the answer, where the policy allows |
-| `rest.data.maxBytes` | 10485760 (10 MiB) | The body of a caller that may [send data](#data). Everyone else gets 2 MiB |
 
 The [rows route](records.md#records-limits) has limits of its own (`rest.records`).
 
@@ -599,8 +610,7 @@ Schedule drafts are never deleted this way. They may take at most half of `outpu
 1) and half of `output.maxMb`. A draft over that answers 409 `NO_OUTPUT`, while reports keep
 working. `output.maxAgeDays` does not delete a draft that waits for approval either.
 `output.draftMaxAgeDays` does, where you set it. So give `draft_schedule` a scope of its own too,
-and remove the drafts nobody approved. A file you name with `.pivotkit-out.` yourself counts as
-pivotkit's, and the server may delete it.
+and remove the drafts nobody approved.
 
 The cap counts all callers together. A caller is no stable owner: with auth `none` every caller is
 the same, and files written before a restart have none. So:
@@ -630,9 +640,6 @@ Every error is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem doc
 `detail` says what went wrong and what to do. It names a file by its base name at
 most, never its content. A 5xx answer carries a fixed text, never an error's message. 429 and 503
 carry `Retry-After`.
-
-Every problem also carries `requestId`, the id on the request's [log lines](#logging). A person gives
-it to the operator, who [finds its lines and what to change](operations.md#support-codes).
 
 These errors add `retryable`: whether the same request may work when tried again. `Retry-After` says
 when, where it is known.
@@ -775,7 +782,8 @@ A `PROBLEM` ends with what it does:
   external issuer, with `audit.subject: hash`), or a print template the parser refuses.
 - What does not work while the server runs: a source file that is not there, a backend secret, the
   download key, an upload header's secret, the download links' client secret, an issuer or upload
-  target on an address the server refuses, or an output directory the server cannot write.
+  target on an address the server refuses, or an output directory the server cannot write (also a
+  warning at start, and 409 `NO_OUTPUT` for a report).
 
 Any `PROBLEM` exits with 1. A `WARNING` does not change the exit code. An issuer whose metadata
 cannot be loaded from where you run it is a warning, with the connection's error (for example
@@ -845,8 +853,8 @@ It is one configuration for both endpoints. Only the REST service reads `rest.*`
 endpoint reads `http.allowOrigins` and shows the page of `http.page`. `http.page.url` sends `/` to
 your own page on a REST-only server too ([your own name and links](branding.md#page)).
 
-`/healthz` answers `{ "ok": true }` while the process runs. `/readyz` answers 200 when the server can
-take work, and 503 otherwise:
+`/healthz` and `/readyz` answer `GET` and `HEAD`. `/healthz` answers `{ "ok": true }` while the
+process runs. `/readyz` answers 200 when the server can take work, and 503 otherwise:
 
 - The 200 answer is `{ "ok": true, "checks": { "auth": true, "workers": true, "output": true } }`:
   an OAuth issuer loaded ([of several](sign-in.md#issuers), one), workers up, the output directory
@@ -854,11 +862,6 @@ take work, and 503 otherwise:
 - The 503 answer has `reason` in fixed words (`"the OAuth issuer's metadata is not loaded; see the log"`).
 - Both name the OAuth issuers not loaded yet in `waiting`, by their option: `["auth.issuer"]` with
   one issuer, `["auth.issuers[1].issuer"]` with several.
-
-Both answer `HEAD` too.
-
-An output directory the server's user cannot write is also a warning at start, a problem in
-`check-config`, and 409 `NO_OUTPUT` for a report.
 
 On SIGTERM or SIGINT, the server takes no new connection. It lets running requests finish for up to
 `http.graceMs` (25 seconds by default).
@@ -873,12 +876,12 @@ example in Task Manager, ends it at once.
 | Key | Default | What it is |
 | --- | --- | --- |
 | `http.enable` | `["rest"]`, plus `"mcp"` when installed | What `serve` serves |
-| `http.trustProxy` | false | Read the client's address from `X-Forwarded-For` (the last entry) for the limits and the log's `address` (the proxy is then `peerAddress`) |
+| `http.trustProxy` | false | Read the client's address from `X-Forwarded-For` (the last entry) for the limits and the log's `address` (the proxy is then `peerAddress`, [correlation with the proxy](operations.md#correlation)) |
 | `log.level`, `log.format`, `log.address` | info, auto, on | The log's level, its format (text on a terminal, JSON otherwise) and whether lines name the client's address. Flags `--log`, `--log-format`, `--log-address`. Variables `PIVOTKIT_LOG_LEVEL`, `PIVOTKIT_LOG_FORMAT`, `PIVOTKIT_LOG_ADDRESS` ([operations](operations.md#settings)) |
 | `http.maxConnectionsPerAddress` | 32, none with `http.trustProxy` | Connections one address may hold (loopback excepted), counted by the socket's peer. `0` switches the bound off. Raise it where many clients share one address without a proxy, such as an office behind one NAT ([MCP](mcp.md#http) has the details) |
 | `http.graceMs` | 25000 | How long a stop waits for running requests |
 | `output.create` | true | Make a missing `output.dir` at start, with its parents and mode 0700. When `output.baseUrl` is set, the mode is 0755 narrowed by the umask. The start logs a warning when it makes the directory. `false` makes a missing directory an error. A relative `output.dir` without a configuration file is relative to the working directory. `check-config` says whether the directory exists, will be made, or cannot be made, and why: a parent the server's user may not write, a name too long, a symbolic link loop |
-| `output.maxFiles`, `output.maxMb` | 1000, 1024 | Files pivotkit wrote and their MiB (1,048,576 bytes each) the directory may hold, at its top level: reports (`<name>.pivotkit-out.<format>`) and schedule drafts (`<name>.pivotkit-out.report.json`). A new report deletes the oldest reports until it fits, one write at a time. Drafts are counted but never deleted to make room. They may take at most half of `output.maxFiles` and half of `output.maxMb`, and a draft over that answers 409 `NO_OUTPUT`. Files without that mark (the operator's, reports of older versions) are neither counted nor deleted, nor are subdirectories. A file named with the mark by hand counts as pivotkit's. Nothing is deleted where the output directory is the configuration file's directory or holds a source, print template or token file. There a full directory answers 409 `NO_OUTPUT`, and the start warns. With `output.maxAgeDays` written explicitly, the server does not start there |
+| `output.maxFiles`, `output.maxMb` | 1000, 1024 | Files pivotkit wrote and their MiB (1,048,576 bytes each) the directory may hold, at its top level: reports (`<name>.pivotkit-out.<format>`) and schedule drafts (`<name>.pivotkit-out.report.json`). A new report deletes the oldest reports until it fits, one write at a time. Drafts are counted but never deleted to make room. They may take at most half of `output.maxFiles` and half of `output.maxMb`, and a draft over that answers 409 `NO_OUTPUT`. Files without that mark (the operator's, reports of older versions) are neither counted nor deleted, nor are subdirectories. A file named with the mark by hand counts as pivotkit's, and the server may delete it. Nothing is deleted where the output directory is the configuration file's directory or holds a source, print template or token file. There a full directory answers 409 `NO_OUTPUT`, and the start warns. With `output.maxAgeDays` written explicitly, the server does not start there |
 | `output.maxAgeDays` | 30 | `0`: no age limit. Otherwise the server deletes reports (the files marked `.pivotkit-out.`) and schedule drafts no longer waiting for approval (`.pivotkit-out.report.json` whose `status` is not `"draft"`) older than this many days from the top level of the output directory, at start and every hour. It also deletes the temporary files of writes the server was killed in (`.<name>.pivotkit-out.<format>.<pid>-<random>.tmp`, older than an hour). Other files and subdirectories stay. Use a directory of its own. The server refuses to start with a limit you write when the output directory is the configuration file's directory or holds a source, print template or token file. There the default does not apply (no age limit) |
 | `output.draftMaxAgeDays` | 0 (never) | Delete schedule drafts that still wait for approval (`status` `"draft"`) when they are older than this many days, at start and every hour. It works with `output.maxAgeDays: 0` too. Like `output.maxAgeDays`, the server refuses to start with it where the output directory holds the operator's own files |
 | `output.template` | built-in | The [print template](print-template.md) of every html report whose source sets none, data sent in the request too. A source's `sources.<id>.template` wins. A missing file fails html reports only, with 502 `SOURCE_UNAVAILABLE` |
@@ -902,8 +905,6 @@ Behind a reverse proxy:
   per address).
 - Set `http.trustProxy` only when the service is reachable through the proxy alone. A client that
   reaches the server directly can write any `X-Forwarded-For`.
-- With `http.trustProxy`, the log names the client's address as `address` and the proxy as
-  `peerAddress` ([correlation with the proxy](operations.md#correlation)).
 - Let the proxy take bodies of 2 MiB (nginx's default is 1 MiB), or `rest.data.maxBytes` where
   callers [send data](#data).
 
@@ -952,8 +953,7 @@ to ship the log.
 | `stopped` | Written after a stop |
 
 A request line is `info` when it worked, `warn` for 4xx and 503 `BUSY`, and `error` for other
-5xx. `requestId` is random (11 characters). It is the same on every line of one request, in its
-answer's body (`requestId`) and in the `X-Request-Id` header of every answer.
+5xx. `requestId` is random (11 characters) and the same on every line of one request.
 
 The client is the static token's name or the OAuth client id. The person is on `request` and
 `download` lines only with `audit.subject` ([audit](mcp.md#logging)). Their groups and other claims
